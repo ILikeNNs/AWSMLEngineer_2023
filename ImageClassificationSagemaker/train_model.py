@@ -1,24 +1,23 @@
-#TODO: Import your dependencies.
-#For instance, below are some dependencies you might need if you are using Pytorch
-import numpy as np
+# TODO: Import your dependencies.
+# For instance, below are some dependencies you might need if you are using Pytorch
 import os
 import shutil
 import torch
 import torch.nn as nn
 import torch.optim as optim
-import torchvision
 import torchvision.models as models
 import torchvision.transforms as transforms
 from torchvision.datasets import ImageFolder
 import argparse
 from PIL import ImageFile
-#TODO: Import dependencies for Debugging andd Profiling
+
+# TODO: Import dependencies for Debugging andd Profiling
 import smdebug.pytorch as smd
 
 
 def test(model, test_loader, criterion, device, hook=None):
     '''
-    TODO: Complete this function that can take a model and a 
+    TODO: Complete this function that can take a model and a
           testing data loader and will get the test accuray/loss of the model
           Remember to include any debugging/profiling hooks that you might need
     '''
@@ -40,20 +39,22 @@ def test(model, test_loader, criterion, device, hook=None):
     print(f"Test loss: {total_loss/len(test_loader.dataset)}")
 
 
-def train(model,
-          number_of_epochs,
-          train_loader,
-          validation_loader,
-          criterion,
-          optimizer,
-          device,
-          hook=None):
+def train(
+    model,
+    number_of_epochs,
+    train_loader,
+    validation_loader,
+    criterion,
+    optimizer,
+    device,
+    hook=None,
+):
     '''
     TODO: Complete this function that can take a model and
           data loaders for training and will get train the model
           Remember to include any debugging/profiling hooks that you might need
     '''
-    
+
     for e in range(number_of_epochs):
         if hook:
             hook.set_mode(smd.modes.TRAIN)
@@ -89,11 +90,13 @@ def train(model,
                 pred = pred.argmax(dim=1, keepdim=True)
                 correct += pred.eq(target.view_as(pred)).sum().item()
                 val_loss += loss.item() * data.size(0)
-        print(f"Epoch {e}, validation set accuracy: {100*(correct/len(validation_loader.dataset))}%")
+        print(
+            f"Epoch {e}, validation set accuracy: {100*(correct/len(validation_loader.dataset))}%"
+        )
         print(f"Epoch {e}, validation set loss {val_loss/len(validation_loader.dataset)}")
     return model
 
-    
+
 def net(units):
     '''
     TODO: Complete this function that initializes your model
@@ -102,15 +105,14 @@ def net(units):
     model = models.vgg16(weights='DEFAULT')
 
     for param in model.parameters():
-        param.requires_grad = False   
+        param.requires_grad = False
 
     num_features = model.classifier[3].out_features
     model.classifier[6] = nn.Sequential(
-        nn.Linear(num_features, units),
-        nn.ReLU(),
-        nn.Linear(units, 133)
+        nn.Linear(num_features, units), nn.ReLU(), nn.Linear(units, 133)
     )
     return model
+
 
 def transform_data(data_type):
     '''
@@ -119,18 +121,22 @@ def transform_data(data_type):
     # the 112x112 crop was used after establishing the lowest possible height and width
     # for an image in the train set
     if data_type == 'train':
-        transform = transforms.Compose([
-            transforms.RandomResizedCrop((112, 112)),
-            transforms.RandomHorizontalFlip(),
-            transforms.ToTensor(),
-            transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
-        ])
+        transform = transforms.Compose(
+            [
+                transforms.RandomResizedCrop((112, 112)),
+                transforms.RandomHorizontalFlip(),
+                transforms.ToTensor(),
+                transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),
+            ]
+        )
     elif data_type in ['test', 'val']:
-        transform = transforms.Compose([
-            transforms.RandomResizedCrop((112, 112)),
-            transforms.ToTensor(),
-            transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
-        ])        
+        transform = transforms.Compose(
+            [
+                transforms.RandomResizedCrop((112, 112)),
+                transforms.ToTensor(),
+                transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),
+            ]
+        )
     return transform
 
 
@@ -154,7 +160,7 @@ def main(args):
     dataset_train = ImageFolder(root=args.train, transform=train_tr)
     dataset_val = ImageFolder(root=args.valid, transform=test_tr)
     dataset_test = ImageFolder(root=args.test, transform=test_tr)
-    
+
     # create the loaders
     train_loader = create_data_loaders(dataset_train, args.batch_size, True)
     val_loader = create_data_loaders(dataset_val, args.batch_size, True)
@@ -163,10 +169,8 @@ def main(args):
     TODO: Initialize a model by calling the net function
     '''
 
-
-    
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    print(f"Running on Device {device}")  
+    print(f"Running on Device {device}")
 
     model = net(args.units)
     model = model.to(device)
@@ -176,7 +180,7 @@ def main(args):
     '''
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.SGD(model.classifier[6].parameters(), lr=args.learning_rate, momentum=0.9)
-    
+
     if args.job_type != 'hpo':
         hook = smd.Hook.create_from_json_file()
         hook.register_module(model)
@@ -187,23 +191,21 @@ def main(args):
     Remember that you will need to set up a way to get training data from S3
     '''
     if args.job_type != 'hpo':
-        model=train(model,
-                    args.number_of_epochs,
-                    train_loader, 
-                    val_loader,
-                    criterion,
-                    optimizer,
-                    device,
-                    hook)
+        model = train(
+            model,
+            args.number_of_epochs,
+            train_loader,
+            val_loader,
+            criterion,
+            optimizer,
+            device,
+            hook,
+        )
     else:
-        model=train(model,
-                    args.number_of_epochs,
-                    train_loader, 
-                    val_loader,
-                    criterion,
-                    optimizer,
-                    device)        
-    
+        model = train(
+            model, args.number_of_epochs, train_loader, val_loader, criterion, optimizer, device
+        )
+
     '''
     TODO: Test the model to see its accuracy
     '''
@@ -211,7 +213,7 @@ def main(args):
         test(model, test_loader, criterion, device, hook)
     else:
         test(model, test_loader, criterion, device)
-    
+
     '''
     TODO: Save the trained model
     '''
@@ -220,57 +222,22 @@ def main(args):
     torch.save(model.state_dict(), os.path.join(args.model_path, 'model.pth'))
     print('saved the model successfully')
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser()
-    parser.add_argument(
-        "--train",
-        type=str,
-        default=os.environ['SM_CHANNEL_TRAIN']
-    )
-    parser.add_argument(
-        "--test",
-        type=str,
-        default=os.environ['SM_CHANNEL_TEST']
-    )
-    parser.add_argument(
-        "--valid",
-        type=str,
-    default=os.environ['SM_CHANNEL_VALID']
-    )
-    parser.add_argument(
-        "--batch_size",
-        type=int,
-        default=64
-    )
-    parser.add_argument(
-        "--learning_rate",
-        type=float,
-        default=0.001
-    )
-    
-    parser.add_argument(
-        "--number_of_epochs",
-        type=int,
-        default=15
-    )
 
-    parser.add_argument(
-        "--units",
-        type=int,
-        default=256
-    )
-    
-    parser.add_argument(
-        "--model_path",
-        type=str,
-        default=os.environ['SM_MODEL_DIR']
-    )
-    parser.add_argument(
-        '--job_type',
-        type=str,
-        default='hpo'
-    )
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--train", type=str, default=os.environ['SM_CHANNEL_TRAIN'])
+    parser.add_argument("--test", type=str, default=os.environ['SM_CHANNEL_TEST'])
+    parser.add_argument("--valid", type=str, default=os.environ['SM_CHANNEL_VALID'])
+    parser.add_argument("--batch_size", type=int, default=64)
+    parser.add_argument("--learning_rate", type=float, default=0.001)
 
-    args=parser.parse_args()
+    parser.add_argument("--number_of_epochs", type=int, default=15)
+
+    parser.add_argument("--units", type=int, default=256)
+
+    parser.add_argument("--model_path", type=str, default=os.environ['SM_MODEL_DIR'])
+    parser.add_argument('--job_type', type=str, default='hpo')
+
+    args = parser.parse_args()
     print(args)
     main(args)

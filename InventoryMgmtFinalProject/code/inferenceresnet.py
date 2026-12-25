@@ -1,4 +1,3 @@
-import sys
 import os
 import torch
 import torch.nn as nn
@@ -7,22 +6,16 @@ import torchvision.transforms as transforms
 from PIL import Image
 import io
 import json
-import requests
-from sagemaker_inference import content_types, decoder, encoder
 
 
 def net():
     model = models.resnet50(pretrained=True)
 
     for param in model.parameters():
-        param.requires_grad = False   
+        param.requires_grad = False
 
-    num_features=model.fc.in_features
-    model.fc = nn.Sequential(
-        nn.Linear(num_features, 512),
-        nn.ReLU(),
-        nn.Linear(512, 5)
-    )
+    num_features = model.fc.in_features
+    model.fc = nn.Sequential(nn.Linear(num_features, 512), nn.ReLU(), nn.Linear(512, 5))
     return model
 
 
@@ -38,17 +31,19 @@ def model_fn(model_dir):
 
 def input_fn(request_body, content_type='image/jpeg'):
     # I need to deserialize into torch.FloatTensor
-    if content_type == 'image/jpeg': 
+    if content_type == 'image/jpeg':
         return Image.open(io.BytesIO(request_body))
 
 
 def predict_fn(input_object, model):
-    transform = transforms.Compose([
+    transform = transforms.Compose(
+        [
             transforms.RandomResizedCrop((112, 112)),
             transforms.ToTensor(),
-            transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))
-        ])  
-    input_object=transform(input_object)
+            transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),
+        ]
+    )
+    input_object = transform(input_object)
     with torch.no_grad():
         prediction = model(input_object.unsqueeze(0))
     print('input')
