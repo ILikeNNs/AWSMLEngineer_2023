@@ -65,11 +65,11 @@ Another option would be to add more time to training (600 seconds might not be e
 
 ### Create a line plot showing the top model score for the three (or more) training runs during the project.
 
-![model_train_score.png](model_train_score.png)
+![model_train_score.png](img/model_train_score.png)
 
 ### Create a line plot showing the top kaggle score for the three (or more) prediction submissions during the project.
 
-![model_test_score.png](model_test_score.png)
+![model_test_score.png](img/model_test_score.png)
 
 ## Summary
 AutoGluon helped in prototyping the model very quickly. The slight increases in the Kaggle score mean that there is room for improvement in terms of the model's performance. Further feature engineering has to be done; more hyperparameter tuning as well as adjusting the loss function might also prove beneficial. The last thing that can also be done is increasing the time spent on training, since the default value of 600 seconds might be too low for any meaningful improvement.

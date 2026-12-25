@@ -23,15 +23,15 @@ There was a possibility of getting even cheaper instances, so more experimentati
 
 In order to run training, I also created a separate S3 bucket, as seen on the screenshot below.
 
-![s3bucket](images/s3bucket.png)
+![s3bucket](images/s3bucket.PNG)
 
 After the tuning job was successful, as seen in the screenshot below, I went on to retrain the model once more, this time with the set of hyperparameters that gave the best result. 
 
-![tuningjob](images/tuningjob.png)
+![tuningjob](images/tuningjob.PNG)
 
 Moreover, the code was adjusted to include the multi-instance training. The only parameter that had to be changed in order to achieve that was the instance_count, defined while setting up an Estimator object. The estimator was then fitted and deployed. The deployed endpoint can be seen on the screenshot below.
 
-![endpoint](images/endpoint.png)
+![endpoint](images/endpoint.PNG)
 
 
 #### 3. Training using the EC2 instance
@@ -44,7 +44,7 @@ The problem with the latter was that the deep learning image that was used was o
 
 The screenshot below shows the terminal output indicating successful training on the EC2 instance.
 
-![trainingEC2](images/trainingEC2.png)
+![trainingEC2](images/trainingEC2.PNG)
 
 
 In terms of the changes in the code, for EC2 training we no longer had to create a main() function in the script. The script was therefore slightly shorter. The difference that is the most visible is actually when trying to run the code; in the sagemaker notebook instance we had to write quite a lot of code related to the sagemaker package and setting up training within the sagemaker environment. To run training on an EC2 instance, we just had to type `python solution.py` which is a much quicker alternative.
@@ -55,7 +55,7 @@ That is not to say that the EC2 instance is better for any kind of training - a 
 
 I was also provided with the code for the lambda function. I have set it up through AWS console, while replacing the default endpoint with the one I described the creation of in the second section of this document.
 
-![lambda](images/lambda.png)
+![lambda](images/lambda.PNG)
 
 I also created a very simple test event that would check if the lambda function works properly with the deployed endpoint. However, for that I needed to attach a proper policy to the configured role of the lambda function, which I describe in the next section.
 
@@ -63,11 +63,11 @@ I also created a very simple test event that would check if the lambda function 
 
 At first, the lambda function would not work, since it lacked proper policy in the role it had. I had to attach a SagemakerFullAccess policy, as documented in the screenshot below.
 
-![lambdaroles](images/lambdaroles.png)
+![lambdaroles](images/lambdaroles.PNG)
 
 After attaching the proper policy, I was able to successfully run a test event.
 
-![testevent](images/testevent.png)
+![testevent](images/testevent.PNG)
 
 In terms of security of this solution, it might not turn out to be the best one. The full access policy is quite broad and might go beyond what is needed for the lambda function to operate. Indeed, the AWS documentation always recommends giving the [least privilege](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html#grant-least-privilege), in other words the minimum required for a given functionality to operate.
 
@@ -83,15 +83,15 @@ Concurrency and autoscaling are necessary if our endpoint is faced with increase
 
 Starting with concurrency, I elected to go with both reserved and provisioned concurrency. The difference is that the latter keeps some instances always open for immediate use. As the number of instances within reserved concurrency cannot be lower than the number of instances in provisioned concurrency, I decided to go for 6 instances for the the former and 3 instances for the latter. The total cost of using provisioned concurrency would be $4.19 a month, which is quite a reasonable price for avoiding latency issues.
 
-![concurrency](images/concurrency.png)
+![concurrency](images/concurrency.PNG)
 
 The test event for my lambda function was still ran successfully after setting up concurrency.
 
 Latency can also be solved with autoscaling. I managed to autoscale my endpoint, the results of which can be seen in the screenshots below.
 
-![autoscaling1](images/autoscaling1.png)
+![autoscaling1](images/autoscaling1.PNG)
 
-![autoscaling2](images/autoscaling2.png)
+![autoscaling2](images/autoscaling2.PNG)
 
 
 
